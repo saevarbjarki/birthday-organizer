@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birthday Organizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4ff;
+      min-height: 100vh;
+      color: #1a1a2e;
+    }
+
+    header {
+      background: linear-gradient(135deg, #6c63ff, #a855f7);
+      color: white;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(108,99,255,0.3);
+    }
+
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header span { font-size: 1.6rem; }
+
+    .container { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+
+    /* Upcoming banner */
+    #upcoming-banner {
+      background: white;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    #upcoming-banner h2 { font-size: 1rem; color: #6c63ff; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .06em; }
+
+    .upcoming-list { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .upcoming-card {
+      background: linear-gradient(135deg, #6c63ff22, #a855f722);
+      border: 1px solid #6c63ff44;
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 160px;
+      flex: 1;
+    }
+
+    .upcoming-card .uc-name { font-weight: 600; font-size: .95rem; }
+    .upcoming-card .uc-date { font-size: .8rem; color: #555; margin-top: 2px; }
+    .upcoming-card .uc-days {
+      margin-top: 6px;
+      font-size: .85rem;
+      font-weight: 700;
+      color: #6c63ff;
+    }
+
+    .upcoming-empty { color: #888; font-size: .9rem; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .controls input, .controls select {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-size: .9rem;
+      background: white;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .controls input:focus, .controls select:focus { border-color: #6c63ff; }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .9rem;
+      font-weight: 600;
+      transition: transform .1s, box-shadow .2s;
+    }
+
+    .btn:active { transform: scale(.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6c63ff, #a855f7);
+      color: white;
+      box-shadow: 0 3px 10px rgba(108,99,255,0.35);
+    }
+
+    .btn-primary:hover { box-shadow: 0 5px 14px rgba(108,99,255,0.45); }
+
+    /* List */
+    #birthday-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .empty-state {
+      text-align: center;
+      color: #aaa;
+      padding: 48px 0;
+      font-size: 1rem;
+    }
+
+    .empty-state span { font-size: 3rem; display: block; margin-bottom: 12px; }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: box-shadow .2s;
+    }
+
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+
+    .card-avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .avatar-family { background: #fde68a; }
+    .avatar-friend { background: #bfdbfe; }
+    .avatar-other  { background: #d1fae5; }
+
+    .card-info { flex: 1; min-width: 0; }
+    .card-name { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: .8rem; color: #777; margin-top: 2px; }
+
+    .card-right { text-align: right; flex-shrink: 0; }
+    .card-countdown { font-weight: 700; color: #6c63ff; font-size: .95rem; }
+    .card-age { font-size: .75rem; color: #aaa; margin-top: 2px; }
+
+    .card-actions { display: flex; gap: 6px; margin-left: 8px; }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 6px;
+      border-radius: 8px;
+      transition: background .15s;
+      line-height: 1;
+    }
+
+    .btn-icon:hover { background: #f0f4ff; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: popIn .2s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(.92); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .modal h2 { margin-bottom: 20px; font-size: 1.2rem; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; color: #444; }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-group input:focus, .form-group select:focus { border-color: #6c63ff; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .modal-actions .btn { flex: 1; }
+    .btn-secondary { background: #f0f4ff; color: #6c63ff; }
+    .btn-danger { background: #fee2e2; color: #dc2626; }
+
+    /* Filters */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+
+    .filter-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid #ddd;
+      background: white;
+      cursor: pointer;
+      font-size: .82rem;
+      font-weight: 600;
+      transition: all .15s;
+    }
+
+    .filter-chip.active { border-color: #6c63ff; background: #6c63ff; color: white; }
+
+    @media (max-width: 500px) {
+      header { padding: 16px; }
+      .modal { padding: 24px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Birthday Organizer</h1>
+  <span>🎂</span>
+</header>
+
+<div class="container">
+
+  <!-- Upcoming -->
+  <div id="upcoming-banner">
+    <h2>Coming Up (Next 30 Days)</h2>
+    <div class="upcoming-list" id="upcoming-list">
+      <p class="upcoming-empty">No birthdays in the next 30 days.</p>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search by name..." oninput="render()" />
+    <select id="sort" onchange="render()">
+      <option value="upcoming">Sort: Upcoming</option>
+      <option value="name">Sort: Name</option>
+      <option value="month">Sort: Month</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal()">+ Add Birthday</button>
+  </div>
+
+  <!-- Filter chips -->
+  <div class="filter-bar">
+    <button class="filter-chip active" data-filter="all" onclick="setFilter(this)">All</button>
+    <button class="filter-chip" data-filter="family" onclick="setFilter(this)">Family</button>
+    <button class="filter-chip" data-filter="friend" onclick="setFilter(this)">Friends</button>
+    <button class="filter-chip" data-filter="other" onclick="setFilter(this)">Other</button>
+  </div>
+
+  <div id="birthday-list"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeOnOverlay(event)">
+  <div class="modal">
+    <h2 id="modal-title">Add Birthday</h2>
+    <div class="form-group">
+      <label>Name *</label>
+      <input type="text" id="f-name" placeholder="Full name" />
+    </div>
+    <div class="form-group">
+      <label>Birthday *</label>
+      <input type="date" id="f-date" />
+    </div>
+    <div class="form-group">
+      <label>Relationship</label>
+      <select id="f-rel">
+        <option value="family">Family</option>
+        <option value="friend">Friend</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="f-note" placeholder="e.g. loves chocolate cake" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="btn-delete" onclick="deleteCurrent()" style="display:none">Delete</button>
+      <button class="btn btn-primary" onclick="save()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let people = JSON.parse(localStorage.getItem('bdays') || '[]');
+  let editId = null;
+  let activeFilter = 'all';
+
+  function persist() { localStorage.setItem('bdays', JSON.stringify(people)); }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  // Days until next birthday from today
+  function daysUntil(dateStr) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const [,mm,dd] = dateStr.split('-').map(Number);
+    let next = new Date(today.getFullYear(), mm - 1, dd);
+    if (next < today) next.setFullYear(today.getFullYear() + 1);
+    return Math.round((next - today) / 86400000);
+  }
+
+  function nextBirthdayDate(dateStr) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const [,mm,dd] = dateStr.split('-').map(Number);
+    let next = new Date(today.getFullYear(), mm - 1, dd);
+    if (next < today) next.setFullYear(today.getFullYear() + 1);
+    return next;
+  }
+
+  function age(dateStr) {
+    const [yyyy] = dateStr.split('-').map(Number);
+    if (yyyy < 1900 || yyyy > 2100) return null;
+    const today = new Date();
+    const next = nextBirthdayDate(dateStr);
+    const turning = next.getFullYear() - yyyy;
+    return turning;
+  }
+
+  function formatDate(dateStr) {
+    const [,mm,dd] = dateStr.split('-').map(Number);
+    return new Date(2000, mm - 1, dd).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  }
+
+  function avatarEmoji(rel) {
+    return rel === 'family' ? '👨‍👩‍👧' : rel === 'friend' ? '🧑‍🤝‍🧑' : '🎂';
+  }
+
+  function avatarClass(rel) {
+    return `avatar-${rel}`;
+  }
+
+  function setFilter(el) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    activeFilter = el.dataset.filter;
+    render();
+  }
+
+  function render() {
+    const search = document.getElementById('search').value.toLowerCase();
+    const sort = document.getElementById('sort').value;
+
+    let list = people.filter(p => {
+      if (activeFilter !== 'all' && p.rel !== activeFilter) return false;
+      if (search && !p.name.toLowerCase().includes(search)) return false;
+      return true;
+    });
+
+    if (sort === 'upcoming') {
+      list.sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
+    } else if (sort === 'name') {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sort === 'month') {
+      list.sort((a, b) => {
+        const [,am,ad] = a.date.split('-').map(Number);
+        const [,bm,bd] = b.date.split('-').map(Number);
+        return am !== bm ? am - bm : ad - bd;
+      });
+    }
+
+    const container = document.getElementById('birthday-list');
+
+    if (list.length === 0) {
+      container.innerHTML = `<div class="empty-state"><span>🎈</span>${people.length === 0 ? 'No birthdays yet. Add one!' : 'No results found.'}</div>`;
+    } else {
+      container.innerHTML = list.map(p => {
+        const days = daysUntil(p.date);
+        const a = age(p.date);
+        const countdown = days === 0 ? '🎉 Today!' : days === 1 ? 'Tomorrow' : `${days} days`;
+        const ageStr = a ? `Turning ${a}` : '';
+        return `
+          <div class="card">
+            <div class="card-avatar ${avatarClass(p.rel)}">${avatarEmoji(p.rel)}</div>
+            <div class="card-info">
+              <div class="card-name">${escHtml(p.name)}</div>
+              <div class="card-meta">${formatDate(p.date)} &bull; ${p.rel}${p.note ? ' &bull; ' + escHtml(p.note) : ''}</div>
+            </div>
+            <div class="card-right">
+              <div class="card-countdown">${countdown}</div>
+              ${ageStr ? `<div class="card-age">${ageStr}</div>` : ''}
+            </div>
+            <div class="card-actions">
+              <button class="btn-icon" title="Edit" onclick="openModal('${p.id}')">✏️</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    renderUpcoming();
+  }
+
+  function renderUpcoming() {
+    const upcoming = people
+      .map(p => ({ ...p, days: daysUntil(p.date) }))
+      .filter(p => p.days <= 30)
+      .sort((a, b) => a.days - b.days);
+
+    const el = document.getElementById('upcoming-list');
+    if (upcoming.length === 0) {
+      el.innerHTML = '<p class="upcoming-empty">No birthdays in the next 30 days.</p>';
+    } else {
+      el.innerHTML = upcoming.map(p => `
+        <div class="upcoming-card">
+          <div class="uc-name">${escHtml(p.name)}</div>
+          <div class="uc-date">${formatDate(p.date)}</div>
+          <div class="uc-days">${p.days === 0 ? '🎉 Today!' : p.days === 1 ? 'Tomorrow' : `${p.days} days away`}</div>
+        </div>`).join('');
+    }
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function openModal(id) {
+    editId = id || null;
+    const modal = document.getElementById('modal');
+    const btnDelete = document.getElementById('btn-delete');
+    document.getElementById('modal-title').textContent = id ? 'Edit Birthday' : 'Add Birthday';
+    btnDelete.style.display = id ? 'block' : 'none';
+
+    if (id) {
+      const p = people.find(x => x.id === id);
+      document.getElementById('f-name').value = p.name;
+      document.getElementById('f-date').value = p.date;
+      document.getElementById('f-rel').value = p.rel;
+      document.getElementById('f-note').value = p.note || '';
+    } else {
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-date').value = '';
+      document.getElementById('f-rel').value = 'family';
+      document.getElementById('f-note').value = '';
+    }
+
+    modal.classList.add('open');
+    document.getElementById('f-name').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editId = null;
+  }
+
+  function closeOnOverlay(e) {
+    if (e.target === document.getElementById('modal')) closeModal();
+  }
+
+  function save() {
+    const name = document.getElementById('f-name').value.trim();
+    const date = document.getElementById('f-date').value;
+    const rel  = document.getElementById('f-rel').value;
+    const note = document.getElementById('f-note').value.trim();
+
+    if (!name) { alert('Please enter a name.'); return; }
+    if (!date) { alert('Please enter a birthday.'); return; }
+
+    if (editId) {
+      const idx = people.findIndex(p => p.id === editId);
+      people[idx] = { ...people[idx], name, date, rel, note };
+    } else {
+      people.push({ id: uid(), name, date, rel, note });
+    }
+
+    persist();
+    closeModal();
+    render();
+  }
+
+  function deleteCurrent() {
+    if (!confirm('Delete this birthday?')) return;
+    people = people.filter(p => p.id !== editId);
+    persist();
+    closeModal();
+    render();
+  }
+
+  // Keyboard shortcut: Esc to close modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && document.getElementById('modal').classList.contains('open')) save();
+  });
+
+  render();
+</script>
+</body>
+</html>
